@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>L9 Mazu Mania 單字學習站</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f9ff; touch-action: manipulation; }
+        .card-flip { transition: transform 0.6s; transform-style: preserve-3d; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Prevent text selection during game for better UX */
+        .noselect {
+          -webkit-touch-callout: none;
+          -webkit-user-select: none;
+          -khtml-user-select: none;
+          -moz-user-select: none;
+          -ms-user-select: none;
+          user-select: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Data Source ---
+        const vocabularyData = [
+            {
+                id: 1,
+                word: "pilgrimage",
+                kk: "['pɪlgrəmɪdʒ]",
+                pos: "n. [C]",
+                meaning: "朝聖之旅",
+                derivatives: [{ word: "pilgrim", pos: "n. [C]", meaning: "朝聖者；香客" }],
+                collocations: ["go on a pilgrimage", "make a pilgrimage"],
+                synonyms: ["journey", "expedition"],
+                antonyms: ["stay at home"],
+                mnemonic: "諧音「皮在滾」(台語) + age (年紀) → 年紀一把了還皮在滾(調皮)，被送去「朝聖之旅」修身養性。",
+                sentence: "There are two main Mazu pilgrimages in Taiwan, and they usually take place in January and April.",
+                sentenceTrans: "台灣有兩個主要的媽祖朝聖活動，通常在1月和4月舉行。"
+            },
+            {
+                id: 2,
+                word: "unify",
+                kk: "['junə,faɪ]",
+                pos: "vt.",
+                meaning: "使...成為一體；凝聚",
+                derivatives: [],
+                collocations: ["unify the country", "unify the people"],
+                synonyms: ["unite", "combine", "consolidate"],
+                antonyms: ["divide", "separate"],
+                mnemonic: "諧音「有你快」→ 「有你快」點來，我們才能團結「凝聚」在一起。",
+                sentence: "The country's first president unified the people and is considered the founding father of the nation.",
+                sentenceTrans: "該國首任總統凝聚了人民，被認為是國父。"
+            },
+            {
+                id: 3,
+                word: "exaggeration",
+                kk: "[ɪg,zædʒə'reʃən]",
+                pos: "n. [UC]",
+                meaning: "誇張；誇大",
+                derivatives: [{ word: "exaggerate", pos: "vi./vt.", meaning: "誇張；誇大" }],
+                collocations: ["without exaggeration", "a slight exaggeration"],
+                synonyms: ["overstatement", "hyperbole"],
+                antonyms: ["understatement"],
+                mnemonic: "諧音 ex (前任) + agger (愛講) → 前任很愛講大話，真的很「誇張」。",
+                sentence: "Newspaper reports should be written without exaggeration and personal opinions.",
+                sentenceTrans: "報紙報導應撰寫時不應帶有誇大和個人意見。"
+            },
+            {
+                id: 4,
+                word: "undoubtedly",
+                kk: "[ʌn'daʊtɪdlɪ]",
+                pos: "adv.",
+                meaning: "無疑地",
+                derivatives: [],
+                collocations: ["undoubtedly true", "undoubtedly the best"],
+                synonyms: ["certainly", "definitely", "surely"],
+                antonyms: ["doubtfully", "possibly"],
+                mnemonic: "諧音 un(俺) + doubt(大肚) → 俺的大肚是「無疑地」(貨真價實)，因為吃太多。",
+                sentence: "Physical contact, especially in the form of a hug, is undoubtedly one of the best ways to comfort someone.",
+                sentenceTrans: "肢體接觸，尤其是擁抱，無疑是安慰他人最好的方式之一。"
+            },
+            {
+                id: 5,
+                word: "exact",
+                kk: "[ɪg'zækt]",
+                pos: "adj.",
+                meaning: "精確的",
+                derivatives: [],
+                collocations: ["exact location", "exact time", "to be exact"],
+                synonyms: ["precise", "accurate", "correct"],
+                antonyms: ["approximate", "rough"],
+                mnemonic: "諧音 ex (前任) + act (演戲) → 前任演戲的表情「精確」到位，完全看不出在說謊。",
+                sentence: "Though the travel agent couldn't give us the exact price, she promised it would be under $30,000.",
+                sentenceTrans: "雖然旅行社無法給我們確切價格，但她承諾會在三萬元以下。"
+            },
+            {
+                id: 6,
+                word: "authorities",
+                kk: "[ə'θɔrətɪz]",
+                pos: "n. pl.",
+                meaning: "當局；掌權者",
+                derivatives: [{ word: "authority", pos: "n. [U]", meaning: "權力" }],
+                collocations: ["local authorities", "have the authority to"],
+                synonyms: ["officials", "government", "administration"],
+                antonyms: ["subjects", "subordinates"],
+                mnemonic: "諧音 author (阿瑟) + ities (一直提) → 阿瑟將軍一直提「當局」的命令，很煩。",
+                sentence: "Ashley has to contact the transportation authorities to get her towed car back.",
+                sentenceTrans: "Ashley 必須聯繫交通當局才能取回被拖吊的車。"
+            },
+            {
+                id: 7,
+                word: "cast",
+                kk: "[kæst]",
+                pos: "vt. / n. [C]",
+                meaning: "擲；拋 / 演員陣容",
+                derivatives: [],
+                collocations: ["cast a spell", "cast a net", "cast a vote"],
+                synonyms: ["throw", "toss", "fling"],
+                antonyms: ["catch", "hold"],
+                mnemonic: "諧音「卡司」→ 電影演員陣容 (cast)；丟出去 (cast)",
+                sentence: "In one quick movement, the cowboy cast the rope around the pole and pulled it tight.",
+                sentenceTrans: "牛仔一個快速動作，將繩索拋過柱子並拉緊。"
+            },
+            {
+                id: 8,
+                word: "devotion",
+                kk: "[dɪ'voʃən]",
+                pos: "n. [U]",
+                meaning: "虔誠；致力",
+                derivatives: [{ word: "devote", pos: "vt.", meaning: "致力；投入" }],
+                collocations: ["devotion to duty", "selfless devotion"],
+                synonyms: ["dedication", "commitment", "loyalty"],
+                antonyms: ["indifference", "apathy"],
+                mnemonic: "諧音 de (弟) + vo (我) + tion (神) → 弟弟我對神很「虔誠」，每天都拜拜。",
+                sentence: "Catherine's lifelong devotion to her faith guided every decision she made.",
+                sentenceTrans: "Catherine 畢生對信仰的虔誠指引了她所做的每一個決定。"
+            },
+            {
+                id: 9,
+                word: "throng",
+                kk: "[θrɔŋ]",
+                pos: "n. [C]",
+                meaning: "聚集的人群；一大群人",
+                derivatives: [],
+                collocations: ["a throng of people", "push through the throng"],
+                synonyms: ["crowd", "mob", "mass"],
+                antonyms: ["individual", "few"],
+                mnemonic: "諧音「死弄」(throng) → 在「一大群人」中死命鑽弄，想要擠到最前面。",
+                sentence: "The politician was surrounded by a throng of reporters asking about his recent statements.",
+                sentenceTrans: "這位政治家被一大群記者包圍，詢問他最近的聲明。"
+            },
+            {
+                id: 10,
+                word: "explosive",
+                kk: "[ɪk'splosɪv]",
+                pos: "adj.",
+                meaning: "震耳欲聾的；爆炸性的",
+                derivatives: [{ word: "explode", pos: "vi. vt.", meaning: "爆炸" }, { word: "explosion", pos: "n.", meaning: "爆炸" }],
+                collocations: ["explosive device", "explosive growth"],
+                synonyms: ["volatile", "eruptive"],
+                antonyms: ["calm", "peaceful"],
+                mnemonic: "諧音 ex (前任) + plo (破) + sive (媳婦) → 前任把破媳婦趕出門，場面很火爆、「爆炸性」。",
+                sentence: "The explosive sounds coming from the stadium really angered the nearby residents.",
+                sentenceTrans: "體育場傳出的震耳欲聾聲響真的很讓附近居民生氣。"
+            },
+            {
+                id: 11,
+                word: "pierce",
+                kk: "[pɪrs]",
+                pos: "vt. vi.",
+                meaning: "(光線、聲音)穿過；扎；刺穿",
+                derivatives: [],
+                collocations: ["pierce the darkness", "pierce ears"],
+                synonyms: ["penetrate", "puncture", "stab"],
+                antonyms: ["cover", "patch"],
+                mnemonic: "諧音「皮兒死」→ 皮兒被「刺穿」所以痛死了。",
+                sentence: "A sharp cry of fear pierced the night air as Nicholas saw two large bears.",
+                sentenceTrans: "當 Nicholas 看到兩隻大熊時，一聲尖銳的恐懼叫聲劃破了夜空。"
+            },
+            {
+                id: 12,
+                word: "emerge",
+                kk: "[ɪ'mɝdʒ]",
+                pos: "vi.",
+                meaning: "出現；浮現",
+                derivatives: [],
+                collocations: ["emerge from", "problems emerge"],
+                synonyms: ["appear", "arise", "surface"],
+                antonyms: ["disappear", "fade", "hide"],
+                mnemonic: "諧音 e (一) + merge (摸雞) → 一摸雞，雞就從草叢「出現」了。",
+                sentence: "A sharp cry of fear pierced the night air as Nicholas saw two large bears emerge from the dark cave.",
+                sentenceTrans: "當 Nicholas 看到兩隻大熊從黑暗洞穴中出現時，尖叫聲劃破夜空。"
+            },
+            {
+                id: 13,
+                word: "blessing",
+                kk: "['blɛsɪŋ]",
+                pos: "n.",
+                meaning: "神的祝福",
+                derivatives: [{ word: "bless", pos: "vt.", meaning: "祝福" }],
+                collocations: ["give a blessing", "a blessing in disguise"],
+                synonyms: ["benediction", "approval"],
+                antonyms: ["curse", "condemnation"],
+                mnemonic: "諧音 bless (不累死) + ing → 得到神的「祝福」就「不累死」，充滿活力。",
+                sentence: "In their prayers, the devoted nuns always ask for the Lord's blessing.",
+                sentenceTrans: "在禱告中，虔誠的修女們總是祈求主的祝福。"
+            },
+            {
+                id: 14,
+                word: "kneel",
+                kk: "[nil]",
+                pos: "vi.",
+                meaning: "跪",
+                derivatives: [],
+                collocations: ["kneel down", "kneel in prayer"],
+                synonyms: ["genuflect"],
+                antonyms: ["stand"],
+                mnemonic: "諧音「你喔」 → 「你喔」！做錯事還不給我「跪」下！",
+                sentence: "Megan was stunned when Pat knelt down right then and there and asked her to marry him.",
+                sentenceTrans: "當 Pat 當場跪下向她求婚時，Megan 驚呆了。"
+            },
+            {
+                id: 15,
+                word: "pavement",
+                kk: "['pevmənt]",
+                pos: "n. [U]",
+                meaning: "(鋪過的)路面；人行道",
+                derivatives: [],
+                collocations: ["concrete pavement", "hit the pavement"],
+                synonyms: ["sidewalk", "road surface"],
+                antonyms: [],
+                mnemonic: "諧音 pave (佩服) + ment (門) → 「佩服」你在「門」口的「路面」也能跌倒。",
+                sentence: "Vehicles should be equipped with snow chains to prevent sliding on the icy pavement.",
+                sentenceTrans: "車輛應配備雪鏈以防止在結冰的路面上打滑。"
+            },
+            {
+                id: 16,
+                word: "hospitality",
+                kk: "[ˌhɑspɪ'tælətɪ]",
+                pos: "n. [U]",
+                meaning: "好客；殷勤招待",
+                derivatives: [{ word: "hospitable", pos: "adj.", meaning: "好客的" }],
+                collocations: ["show hospitality", "abuse someone's hospitality"],
+                synonyms: ["friendliness", "welcome", "warmth"],
+                antonyms: ["hostility", "unfriendliness"],
+                mnemonic: "諧音 hospital (醫院) + ity (一直踢) → 醫院的人一直踢門出來「熱情招待」你。",
+                sentence: "The guest thanked the hosts for offering her such warm hospitality.",
+                sentenceTrans: "客人感謝主人在她逗留期間給予如此熱情的款待。"
+            },
+            {
+                id: 17,
+                word: "enthusiastically",
+                kk: "[ɪn,θjuzɪ'æstɪklɪ]",
+                pos: "adv.",
+                meaning: "熱情地",
+                derivatives: [{ word: "enthusiastic", pos: "adj.", meaning: "熱情的" }, { word: "enthusiasm", pos: "n.", meaning: "熱情" }],
+                collocations: ["cheer enthusiastically", "greet enthusiastically"],
+                synonyms: ["eagerly", "passionately"],
+                antonyms: ["apathetically"],
+                mnemonic: "諧音「俺是阿斯特」→ 俺是阿斯特(太空人)，對太空探索很「熱情」。",
+                sentence: "Fans cheered enthusiastically when the singer emerged onto the stage.",
+                sentenceTrans: "當歌手出現在舞台上時，歌迷們熱情地歡呼。"
+            },
+            {
+                id: 18,
+                word: "facilities",
+                kk: "[fə'sɪlətɪz]",
+                pos: "n. pl.",
+                meaning: "設施",
+                derivatives: [{ word: "facility", pos: "n.", meaning: "場所；設施" }],
+                collocations: ["sports facilities", "public facilities"],
+                synonyms: ["amenities", "services", "equipment"],
+                antonyms: [],
+                mnemonic: "諧音 fa (佛) + ci (心) + li (來) + ties (提) → 佛心來的提供這些「設施」，不用錢。",
+                sentence: "Princeton University boasts a splendid range of sports facilities.",
+                sentenceTrans: "普林斯頓大學擁有各種極好的體育設施。"
+            },
+            {
+                id: 19,
+                word: "accommodations",
+                kk: "[ə,kɑmə'deʃənz]",
+                pos: "n. pl.",
+                meaning: "住宿",
+                derivatives: [{ word: "accommodate", pos: "vt.", meaning: "容納" }],
+                collocations: ["book accommodations", "hotel accommodations"],
+                synonyms: ["lodging", "housing", "quarters"],
+                antonyms: [],
+                mnemonic: "諧音 ac (阿) + com (公) + mo (沒) + da (帶) + tion (錢) → 阿公沒帶錢，無法付「住宿」費。",
+                sentence: "The hotel offers small but clean rooms to travelers seeking cheaper accommodations.",
+                sentenceTrans: "這家旅館為尋求較便宜住宿的旅客提供小而乾淨的房間。"
+            },
+            {
+                id: 20,
+                word: "religious",
+                kk: "[rɪ'lɪdʒəs]",
+                pos: "adj.",
+                meaning: "宗教的",
+                derivatives: [{ word: "religion", pos: "n.", meaning: "宗教" }],
+                collocations: ["religious beliefs", "religious ceremony"],
+                synonyms: ["spiritual", "devout"],
+                antonyms: ["secular", "atheist"],
+                mnemonic: "諧音 re (阿姨) + lig (理) + ious (傑斯) → 阿姨理傑斯是因為有共同「宗教」信仰。",
+                sentence: "They're vegetarian for religious reasons.",
+                sentenceTrans: "由於宗教原因，他們是素食主義者。"
+            },
+            {
+                id: 21,
+                word: "humanity",
+                kk: "[hju'mænətɪ]",
+                pos: "n. [U]",
+                meaning: "人道；仁慈；人類",
+                derivatives: [],
+                collocations: ["crimes against humanity", "show humanity"],
+                synonyms: ["mankind", "compassion", "kindness"],
+                antonyms: ["cruelty", "inhumanity"],
+                mnemonic: "諧音 human (休們) + ity (一踢) → 「休」想把我們人類「一踢」開，這是不「人道」的！",
+                sentence: "If that country's leaders had any humanity, they wouldn't let so many innocent people suffer.",
+                sentenceTrans: "如果那個國家的領導人有一點人性的話，他們就不會讓這麼多無辜的人受苦。"
+            },
+            {
+                id: 22,
+                word: "ritual",
+                kk: "['rɪtʃʊəl]",
+                pos: "n. [C]",
+                meaning: "宗教儀式；例行公事",
+                derivatives: [],
+                collocations: ["perform a ritual", "daily ritual"],
+                synonyms: ["ceremony", "rite", "custom"],
+                antonyms: [],
+                mnemonic: "諧音 ri (瑞) + tual (秋) → 瑞秋在秋天舉行神秘「儀式」。",
+                sentence: "Before the tribe offers the slaughtered beast to the gods, they perform an ancient ritual.",
+                sentenceTrans: "在部落將被宰殺的野獸獻給神靈之前，他們會舉行古老的儀式。"
+            },
+            {
+                id: 23,
+                word: "designate",
+                kk: "['dɛzɪg,net]",
+                pos: "vt.",
+                meaning: "指定；認定",
+                derivatives: [],
+                collocations: ["designate A as B", "designated area"],
+                synonyms: ["appoint", "nominate", "label"],
+                antonyms: [],
+                mnemonic: "諧音 de (弟) + sig (死) + nate (那) → 弟弟死在那裡(指)，是兇手「指定」的棄屍地點。",
+                sentence: "The government has officially designated the crisis a national emergency.",
+                sentenceTrans: "政府已正式將這場危機定為國家緊急狀態。"
+            },
+            {
+                id: 24,
+                word: "heritage",
+                kk: "['hɛrətɪdʒ]",
+                pos: "n.",
+                meaning: "遺產 (歷史/傳統)",
+                derivatives: [],
+                collocations: ["cultural heritage", "national heritage"],
+                synonyms: ["legacy", "tradition", "inheritance"],
+                antonyms: [],
+                mnemonic: "諧音 heri (哈利) + tage (太擠) → 哈利波特家太擠，因為繼承太多「遺產」沒地方放。",
+                sentence: "Folk songs appear to be an important part of this country's national heritage.",
+                sentenceTrans: "民謠似乎是這個國家民族遺產的重要組成部分。"
+            }
+        ];
+
+        // --- Helper Components ---
+        const SpeakBtn = ({ text, lang = 'en-US', label }) => {
+            const speak = () => {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = lang;
+                utterance.rate = 0.8;
+                window.speechSynthesis.speak(utterance);
+            };
+            return (
+                <button onClick={speak} className="bg-blue-100 text-blue-600 px-3 py-1 rounded hover:bg-blue-200 transition text-sm flex items-center gap-2">
+                    <i className="fas fa-volume-up"></i> {label || "發音"}
+                </button>
+            );
+        };
+
+        const PronunciationCheck = ({ word, onPass }) => {
+            const [status, setStatus] = useState("idle"); 
+            const [errorMsg, setErrorMsg] = useState("");
+
+            useEffect(() => {
+                if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                    setStatus("unsupported");
+                }
+            }, []);
+
+            const startListening = () => {
+                if (status === 'unsupported') return;
+
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                const recognition = new SpeechRecognition();
+                recognition.lang = 'en-US';
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 1;
+
+                setStatus("listening");
+                setErrorMsg("");
+
+                recognition.onresult = (event) => {
+                    const speechResult = event.results[0][0].transcript.toLowerCase();
+                    const cleanWord = word.toLowerCase().replace(/[^a-z]/g, '');
+                    const cleanSpeech = speechResult.replace(/[^a-z]/g, '');
+                    
+                    if (cleanSpeech.includes(cleanWord) || cleanWord.includes(cleanSpeech)) {
+                        setStatus("success");
+                        if(onPass) onPass();
+                    } else {
+                        setStatus("fail");
+                        setErrorMsg("沒聽清楚，請大聲一點");
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    console.log("Speech Error:", event.error);
+                    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                        setStatus("permission_denied");
+                        setErrorMsg("請允許麥克風權限");
+                    } else if (event.error === 'no-speech') {
+                         setStatus("fail");
+                         setErrorMsg("偵測不到聲音");
+                    } else {
+                        setStatus("fail");
+                        setErrorMsg("辨識發生錯誤");
+                    }
+                };
+
+                recognition.onend = () => {
+                    if (status === "listening") {
+                         setStatus("idle");
+                    }
+                };
+
+                recognition.start();
+            };
+
+            const manualPass = () => {
+                setStatus("success");
+                if(onPass) onPass();
+            };
+
+            return (
+                <div className="mt-2 flex flex-col items-center">
+                    <button 
+                        onClick={startListening}
+                        disabled={status === 'success' || status === 'unsupported'}
+                        className={`px-4 py-2 rounded-full font-bold transition flex items-center gap-2 ${
+                            status === 'listening' ? 'bg-red-500 text-white animate-pulse' : 
+                            status === 'success' ? 'bg-green-500 text-white cursor-default' : 
+                            status === 'unsupported' ? 'bg-gray-200 text-gray-500 cursor-not-allowed' :
+                            'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg'
+                        }`}
+                    >
+                        <i className={`fas ${status === 'listening' ? 'fa-microphone-slash' : status === 'success' ? 'fa-check' : 'fa-microphone'}`}></i>
+                        {status === 'idle' && "按住發音檢測"}
+                        {status === 'listening' && "聆聽中..."}
+                        {status === 'success' && "檢測通過！"}
+                        {status === 'fail' && "再試一次"}
+                        {status === 'permission_denied' && "權限被拒"}
+                        {status === 'unsupported' && "裝置不支援"}
+                    </button>
+                    
+                    {status === 'idle' && <p className="text-xs text-gray-400 mt-1">點擊練習發音 (可自由略過)</p>}
+                    {errorMsg && <p className="text-xs text-red-500 mt-1 font-bold">{errorMsg}</p>}
+
+                    {/* Fallback button for users stuck on iPhone/Unsupported devices */}
+                    {(status === 'fail' || status === 'unsupported' || status === 'permission_denied') && (
+                        <button 
+                            onClick={manualPass}
+                            className="mt-2 text-xs text-gray-400 underline hover:text-gray-600"
+                        >
+                            我已大聲朗讀 (標記為通過)
+                        </button>
+                    )}
+                </div>
+            );
+        };
+
+        // --- Extracted Views ---
+
+        const LearningView = ({ setMode }) => {
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [passedWords, setPassedWords] = useState(new Set()); // Track which IDs are passed
+            const word = vocabularyData[currentIndex];
+
+            const handlePass = () => {
+                setPassedWords(prev => new Set(prev).add(word.id));
+            };
+
+            const isCurrentPassed = passedWords.has(word.id);
+
+            return (
+                <div className="max-w-2xl mx-auto p-4 pb-20">
+                    <div className="flex justify-between items-center mb-4">
+                        <span className="text-gray-500 font-bold">單字 {currentIndex + 1} / {vocabularyData.length}</span>
+                        <button onClick={() => setMode('home')} className="text-gray-400 hover:text-gray-600"><i className="fas fa-home"></i> 回首頁</button>
+                    </div>
+
+                    <div className="bg-white rounded-xl shadow-lg p-6 mb-6 border-t-4 border-indigo-500">
+                        <div className="flex flex-col items-center text-center mb-4">
+                            <h1 className="text-5xl font-bold text-indigo-700 mb-2">{word.word}</h1>
+                            <div className="flex items-center gap-3 text-gray-600 mb-4">
+                                <span className="font-mono text-lg bg-gray-100 px-3 py-1 rounded">{word.kk}</span>
+                                <span className="italic text-lg">{word.pos}</span>
+                                <SpeakBtn text={word.word} />
+                            </div>
+                            <h2 className="text-3xl font-bold text-gray-800 mb-2">{word.meaning}</h2>
+                            <PronunciationCheck key={word.id} word={word.word} onPass={handlePass} />
+                        </div>
+
+                        {/* Details Section */}
+                        <div className="space-y-4 text-left">
+                             {word.derivatives.length > 0 && (
+                                <div className="bg-indigo-50 p-3 rounded-lg">
+                                    <p className="text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1">衍伸字</p>
+                                    {word.derivatives.map((d, i) => (
+                                        <div key={i} className="flex gap-2 items-baseline">
+                                            <span className="font-bold">{d.word}</span>
+                                            <span className="text-sm italic text-gray-500">{d.pos}</span>
+                                            <span>{d.meaning}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-1 gap-4">
+                                <div className="bg-orange-50 p-3 rounded">
+                                    <h3 className="font-bold text-orange-600 mb-1"><i className="fas fa-link"></i> 搭配詞</h3>
+                                    <ul className="list-disc list-inside text-sm text-gray-700">
+                                        {word.collocations.map((c, i) => <li key={i}>{c}</li>)}
+                                    </ul>
+                                </div>
+                                <div className="bg-green-50 p-3 rounded">
+                                    <h3 className="font-bold text-green-600 mb-1"><i className="fas fa-exchange-alt"></i> 同義/反義</h3>
+                                    <p className="text-sm"><span className="font-bold text-gray-500">同:</span> {word.synonyms.join(', ')}</p>
+                                    <p className="text-sm"><span className="font-bold text-gray-500">反:</span> {word.antonyms.length ? word.antonyms.join(', ') : '-'}</p>
+                                </div>
+                            </div>
+
+                            <div className="bg-yellow-50 p-3 rounded border border-yellow-100">
+                                <h3 className="font-bold text-yellow-700 mb-1"><i className="fas fa-lightbulb"></i> 記憶法 (諧音)</h3>
+                                <p className="text-gray-700 font-bold">{word.mnemonic}</p>
+                            </div>
+
+                            <div className="p-4 bg-gray-50 rounded border-l-4 border-gray-300">
+                                <div className="flex justify-between items-start">
+                                    <p className="text-lg text-gray-800 italic pr-2">"{word.sentence}"</p>
+                                    <SpeakBtn text={word.sentence} label="" />
+                                </div>
+                                <p className="text-gray-500 mt-2 text-sm">{word.sentenceTrans}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Navigation Bar */}
+                    <div className="fixed bottom-0 left-0 w-full bg-white border-t p-4 flex justify-between items-center shadow-lg z-10">
+                        <button 
+                            disabled={currentIndex === 0}
+                            onClick={() => setCurrentIndex(c => c - 1)}
+                            className="bg-gray-200 text-gray-700 px-6 py-3 rounded-full disabled:opacity-30 font-bold"
+                        >
+                            <i className="fas fa-arrow-left"></i>
+                        </button>
+                        
+                        <div className="text-sm text-gray-400">
+                            {isCurrentPassed ? <span className="text-green-500 font-bold"><i className="fas fa-check-circle"></i> 已通關</span> : <span className="text-gray-400">尚未檢測 (可略過)</span>}
+                        </div>
+
+                        {currentIndex === vocabularyData.length - 1 ? (
+                            <button 
+                                onClick={() => setMode('intro_games')}
+                                className="px-6 py-3 rounded-full font-bold shadow-lg flex items-center gap-2 bg-indigo-600 text-white hover:bg-indigo-700 animate-bounce"
+                            >
+                                完成學習 <i className="fas fa-flag-checkered"></i>
+                            </button>
+                        ) : (
+                            <button 
+                                onClick={() => setCurrentIndex(c => c + 1)}
+                                className="px-6 py-3 rounded-full font-bold shadow-lg flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
+                            >
+                                下一個 <i className="fas fa-arrow-right"></i>
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const Game1View = ({ setMode }) => {
+            // New Design: Batched Rounds
+            const BATCH_SIZE = 6;
+            const [round, setRound] = useState(0); // 0, 1, 2, 3
+            const [timer, setTimer] = useState(90); // Start from 90 seconds
+            const [status, setStatus] = useState("playing"); // 'playing', 'won', 'lost'
+            
+            // Current round data
+            const [leftItems, setLeftItems] = useState([]);
+            const [rightItems, setRightItems] = useState([]);
+            const [selectedLeft, setSelectedLeft] = useState(null);
+            const [matchedIds, setMatchedIds] = useState([]); // IDs matched in THIS round
+
+            useEffect(() => {
+                let interval;
+                if (status === 'playing') {
+                    interval = setInterval(() => {
+                        setTimer(t => {
+                            if (t <= 1) {
+                                setStatus('lost');
+                                return 0;
+                            }
+                            return t - 1;
+                        });
+                    }, 1000);
+                }
+                return () => clearInterval(interval);
+            }, [status]);
+
+            useEffect(() => {
+                setTimer(90);
+                setupRound(0);
+            }, []);
+
+            const setupRound = (r) => {
+                const startIdx = r * BATCH_SIZE;
+                const endIdx = startIdx + BATCH_SIZE;
+                const currentBatch = vocabularyData.slice(startIdx, endIdx);
+                
+                // Shuffle logic
+                const left = currentBatch.map(w => ({id: w.id, text: w.word}));
+                // Right side needs to be shuffled visually relative to left
+                const right = [...currentBatch]
+                    .sort(() => 0.5 - Math.random())
+                    .map(w => ({id: w.id, text: w.meaning}));
+
+                setLeftItems(left);
+                setRightItems(right);
+                setMatchedIds([]);
+                setSelectedLeft(null);
+            };
+
+            const handleLeftClick = (id) => {
+                if (matchedIds.includes(id)) return;
+                setSelectedLeft(id);
+            };
+
+            const handleRightClick = (id) => {
+                if (matchedIds.includes(id)) return;
+                if (selectedLeft === id) {
+                    // Match found
+                    const newMatched = [...matchedIds, id];
+                    setMatchedIds(newMatched);
+                    setSelectedLeft(null);
+                    
+                    // Check if round complete
+                    if (newMatched.length === BATCH_SIZE) {
+                        setTimeout(() => {
+                            if (round < 3) {
+                                setRound(r => {
+                                    const nextR = r + 1;
+                                    setupRound(nextR);
+                                    return nextR;
+                                });
+                            } else {
+                                setStatus('won'); // Completed all rounds within time
+                            }
+                        }, 500);
+                    }
+                } else {
+                    // Mismatch
+                    setSelectedLeft(null);
+                }
+            };
+
+            if (status === 'won') {
+                return (
+                    <div className="flex flex-col items-center justify-center min-h-screen bg-green-50 p-4">
+                        <h2 className="text-4xl font-bold text-green-600 mb-4">第一關挑戰成功！</h2>
+                        <p className="mb-6 text-xl text-gray-700">挑戰成功！</p>
+                        <button onClick={() => setMode('game2')} className="bg-indigo-600 text-white px-8 py-3 rounded-full text-xl shadow-lg hover:bg-indigo-700">
+                            進入第二關 <i className="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                );
+            }
+
+            if (status === 'lost') {
+                return (
+                    <div className="flex flex-col items-center justify-center min-h-screen bg-red-50 p-4">
+                        <h2 className="text-4xl font-bold text-red-600 mb-4">時間到！挑戰失敗</h2>
+                        <p className="mb-6 text-xl text-gray-700">超過90秒限制，請再接再厲。</p>
+                        <button 
+                            onClick={() => { 
+                                setStatus('playing'); 
+                                setTimer(90); 
+                                setRound(0); 
+                                setupRound(0); 
+                            }} 
+                            className="bg-red-500 text-white px-8 py-3 rounded-full text-xl shadow-lg hover:bg-red-600"
+                        >
+                            重新挑戰 <i className="fas fa-redo"></i>
+                        </button>
+                    </div>
+                );
+            }
+
+            // Calculate progress
+            const totalRounds = Math.ceil(vocabularyData.length / BATCH_SIZE);
+
+            return (
+                <div className="flex flex-col h-screen bg-gray-100">
+                    {/* Header */}
+                    <div className="bg-white p-3 shadow-md z-10 flex justify-between items-center">
+                        <div>
+                            <h2 className="font-bold text-lg text-indigo-700">單字連連看</h2>
+                            <p className="text-xs text-gray-500">Round {round + 1} / {totalRounds}</p>
+                        </div>
+                        <div className={`text-2xl font-mono font-bold px-3 py-1 rounded-lg ${timer <= 10 ? 'bg-red-100 text-red-600 animate-pulse' : 'bg-blue-50 text-blue-600'}`}>
+                             {timer}s
+                        </div>
+                    </div>
+
+                    {/* Game Area - 2 Columns Layout for Mobile optimization */}
+                    <div className="flex-1 overflow-hidden p-2 flex gap-2">
+                        {/* Left Column (English) */}
+                        <div className="w-1/2 flex flex-col gap-2">
+                            {leftItems.map(item => (
+                                <div 
+                                    key={item.id}
+                                    onClick={() => handleLeftClick(item.id)}
+                                    className={`flex-1 flex items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all duration-200 shadow-sm text-sm sm:text-base font-bold select-none ${
+                                        matchedIds.includes(item.id) ? 'opacity-0 pointer-events-none' : 
+                                        selectedLeft === item.id ? 'bg-blue-500 text-white border-blue-600 scale-105 shadow-xl' :
+                                        'bg-white text-gray-800 border-gray-200 hover:bg-gray-50 active:scale-95'
+                                    }`}
+                                >
+                                    {item.text}
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Right Column (Chinese) */}
+                        <div className="w-1/2 flex flex-col gap-2">
+                            {rightItems.map(item => (
+                                <div 
+                                    key={item.id}
+                                    onClick={() => handleRightClick(item.id)}
+                                    className={`flex-1 flex items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all duration-200 shadow-sm text-sm sm:text-base select-none ${
+                                        matchedIds.includes(item.id) ? 'opacity-0 pointer-events-none' : 
+                                        'bg-white text-gray-700 border-gray-200 hover:bg-gray-50 active:scale-95 active:bg-blue-50'
+                                    }`}
+                                >
+                                    {item.text}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    
+                    {/* Instructions */}
+                    <div className="p-2 text-center text-xs text-gray-400 bg-gray-50">
+                        點選左側英文，再點選對應的中文
+                    </div>
+                </div>
+            );
+        };
+
+        const Game2View = ({ setMode, addToWrong }) => {
+            const [qIndex, setQIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [questions, setQuestions] = useState([]);
+            const [showResult, setShowResult] = useState(false);
+            const [currentSelection, setCurrentSelection] = useState(null); 
+
+            useEffect(() => {
+                const pool = [...vocabularyData].sort(() => 0.5 - Math.random()).slice(0, 15);
+                const qData = pool.map(target => {
+                    const distractors = vocabularyData
+                        .filter(w => w.id !== target.id)
+                        .sort(() => 0.5 - Math.random())
+                        .slice(0, 3)
+                        .map(w => w.meaning);
+                    const options = [target.meaning, ...distractors].sort(() => 0.5 - Math.random());
+                    return { target, options };
+                });
+                setQuestions(qData);
+                setScore(0);
+            }, []);
+
+            const playSound = (text) => {
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'en-US';
+                window.speechSynthesis.speak(u);
+            };
+
+            const handleAnswer = (option) => {
+                if (currentSelection) return;
+                const q = questions[qIndex];
+                if (option === q.target.meaning) {
+                    setScore(s => s + 1);
+                    setCurrentSelection('correct');
+                } else {
+                    setCurrentSelection('wrong');
+                    addToWrong(q.target); 
+                }
+                setTimeout(() => {
+                    if (qIndex < questions.length - 1) {
+                        setQIndex(q => q + 1);
+                        setCurrentSelection(null);
+                    } else {
+                        setShowResult(true);
+                    }
+                }, 1500);
+            };
+
+            if (questions.length === 0) return <div>Loading...</div>;
+
+            if (showResult) {
+                const passed = score >= 8;
+                return (
+                    <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-indigo-50">
+                        <h2 className={`text-4xl font-bold mb-4 ${passed ? 'text-green-600' : 'text-red-600'}`}>
+                            {passed ? "第二關通過！" : "挑戰失敗"}
+                        </h2>
+                        <p className="text-2xl mb-6">得分: {score} / {questions.length} (需8分及格)</p>
+                        {passed ? (
+                            <button onClick={() => setMode('game3')} className="bg-indigo-600 text-white px-8 py-3 rounded-full hover:bg-indigo-700">前往第三關</button>
+                        ) : (
+                            <button onClick={() => window.location.reload()} className="bg-red-500 text-white px-8 py-3 rounded-full hover:bg-red-600">重頭再來</button>
+                        )}
+                    </div>
+                );
+            }
+
+            const currentQ = questions[qIndex];
+
+            return (
+                <div className="max-w-xl mx-auto p-4 min-h-screen flex flex-col justify-center">
+                    <div className="bg-white p-8 rounded-xl shadow-lg">
+                        <div className="flex justify-between mb-6">
+                            <span className="text-gray-500">題目 {qIndex + 1}/{questions.length}</span>
+                            <span className="text-indigo-600 font-bold">得分: {score}</span>
+                        </div>
+                        
+                        <div className="text-center mb-8">
+                            <button onClick={() => playSound(currentQ.target.word)} className="w-24 h-24 bg-blue-500 rounded-full text-white text-3xl shadow-lg hover:bg-blue-600 transform hover:scale-105 transition mb-4">
+                                <i className="fas fa-volume-up"></i>
+                            </button>
+                            <p className="text-gray-500 text-sm">點擊聆聽</p>
+                            <div className={`mt-4 text-3xl font-bold text-gray-800 h-10 transition-opacity ${currentSelection ? 'opacity-100' : 'opacity-0'}`}>
+                                {currentQ.target.word}
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3">
+                            {currentQ.options.map((opt, i) => (
+                                <button 
+                                    key={i}
+                                    onClick={() => handleAnswer(opt)}
+                                    disabled={!!currentSelection}
+                                    className={`p-4 rounded-lg border-2 text-left font-medium transition ${
+                                        currentSelection && opt === currentQ.target.meaning ? 'bg-green-100 border-green-500 text-green-800' :
+                                        currentSelection === 'wrong' && opt !== currentQ.target.meaning ? 'opacity-50' :
+                                        'bg-gray-50 border-gray-200 hover:border-indigo-400'
+                                    }`}
+                                >
+                                    {opt}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Game3View = ({ setMode, addToWrong }) => {
+            const [qIndex, setQIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [questions, setQuestions] = useState([]);
+            const [showResult, setShowResult] = useState(false);
+            const [feedback, setFeedback] = useState(null); 
+
+            useEffect(() => {
+                const pool = [...vocabularyData].sort(() => 0.5 - Math.random()).slice(0, 12);
+                const qData = pool.map(target => {
+                    const regex = new RegExp(target.word, 'gi');
+                    const questionText = target.sentence.replace(regex, '_______');
+                    
+                    const distractors = vocabularyData
+                        .filter(w => w.id !== target.id && w.pos === target.pos) 
+                        .sort(() => 0.5 - Math.random())
+                        .slice(0, 3)
+                        .map(w => w.word);
+                        
+                    while(distractors.length < 3) {
+                            const randomW = vocabularyData[Math.floor(Math.random()*vocabularyData.length)].word;
+                            if(randomW !== target.word && !distractors.includes(randomW)) distractors.push(randomW);
+                    }
+
+                    const options = [target.word, ...distractors].sort(() => 0.5 - Math.random());
+                    return { target, questionText, options };
+                });
+                setQuestions(qData);
+            }, []);
+
+            const handleAnswer = (ans) => {
+                if (feedback) return;
+                const q = questions[qIndex];
+                if (ans === q.target.word) {
+                    setScore(s => s + 1);
+                    setFeedback('correct');
+                } else {
+                    setFeedback('wrong');
+                    addToWrong(q.target);
+                }
+                setTimeout(() => {
+                    if (qIndex < questions.length - 1) {
+                        setQIndex(q => q + 1);
+                        setFeedback(null);
+                    } else {
+                        setShowResult(true);
+                    }
+                }, 1500);
+            };
+
+            if (questions.length === 0) return <div>Loading...</div>;
+
+            if (showResult) {
+                const passed = score >= 8;
+                return (
+                    <div className="flex flex-col items-center justify-center min-h-screen p-4 bg-purple-50">
+                        <h2 className={`text-4xl font-bold mb-4 ${passed ? 'text-green-600' : 'text-red-600'}`}>
+                            {passed ? "恭喜通關！" : "挑戰失敗"}
+                        </h2>
+                        <p className="text-2xl mb-6">得分: {score} / {questions.length} (需8分及格)</p>
+                        {passed ? (
+                            <button onClick={() => setMode('summary')} className="bg-purple-600 text-white px-8 py-3 rounded-full hover:bg-purple-700 shadow-lg">查看成績單</button>
+                        ) : (
+                            <button onClick={() => window.location.reload()} className="bg-red-500 text-white px-8 py-3 rounded-full hover:bg-red-600">重頭再來</button>
+                        )}
+                    </div>
+                );
+            }
+
+            const currentQ = questions[qIndex];
+
+            return (
+                <div className="max-w-2xl mx-auto p-4 min-h-screen flex flex-col justify-center">
+                        <div className="bg-white p-8 rounded-xl shadow-lg border-t-4 border-purple-500">
+                        <div className="flex justify-between mb-6">
+                            <span className="text-gray-500">文意填空 {qIndex + 1}/{questions.length}</span>
+                            <span className="text-purple-600 font-bold">得分: {score}</span>
+                        </div>
+
+                        <p className="text-xl leading-relaxed text-gray-800 mb-8 font-serif">
+                            {currentQ.questionText}
+                        </p>
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                            {currentQ.options.map((opt, i) => (
+                                <button 
+                                    key={i}
+                                    onClick={() => handleAnswer(opt)}
+                                    disabled={!!feedback}
+                                    className={`p-3 rounded border font-bold transition ${
+                                        feedback && opt === currentQ.target.word ? 'bg-green-500 text-white border-green-600' :
+                                        feedback === 'wrong' && opt !== currentQ.target.word ? 'opacity-40' :
+                                        'bg-white hover:bg-purple-50 text-gray-700'
+                                    }`}
+                                >
+                                    {opt}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="mt-4 text-center h-6">
+                            {feedback === 'correct' && <span className="text-green-500 font-bold"><i className="fas fa-check"></i> Correct!</span>}
+                            {feedback === 'wrong' && <span className="text-red-500 font-bold"><i className="fas fa-times"></i> The answer is {currentQ.target.word}</span>}
+                        </div>
+                        </div>
+                </div>
+            );
+        };
+
+        const SummaryView = ({ wrongWords }) => {
+            const weakList = Array.from(wrongWords).slice(0, 8);
+            const finalDate = new Date().toLocaleString();
+            const [studentInfo, setStudentInfo] = useState({class: "", seat: ""});
+
+            const copyToClipboard = () => {
+                const text = `L9單字複習清單:\n` + weakList.map(w => `${w.word} ${w.meaning}`).join('\n');
+                navigator.clipboard.writeText(text).then(() => alert("已複製！可貼上至 Line。"));
+            };
+
+            return (
+                <div className="max-w-md mx-auto min-h-screen bg-white shadow-xl overflow-hidden flex flex-col">
+                    <div className="bg-gray-800 text-white p-6 text-center">
+                        <h1 className="text-2xl font-bold mb-2">學習完成證明</h1>
+                        <div className="flex justify-center gap-2 text-sm text-gray-400">
+                            <span>{finalDate}</span>
+                        </div>
+                    </div>
+
+                    <div className="p-6 flex-1">
+                        <div className="mb-6">
+                            <label className="block text-gray-700 text-sm font-bold mb-2">班級座號</label>
+                            <input 
+                                type="text" 
+                                placeholder="例如: 301-05 王小明"
+                                className="shadow appearance-none border rounded w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                                value={studentInfo.class}
+                                onChange={(e) => setStudentInfo({...studentInfo, class: e.target.value})}
+                            />
+                        </div>
+
+                        <div className="bg-gray-100 rounded-lg p-4 mb-6">
+                            <h3 className="font-bold text-gray-700 mb-3 border-b pb-2">需要加強的單字 ({weakList.length})</h3>
+                            {weakList.length === 0 ? (
+                                <p className="text-green-600 text-center py-4">太厲害了！全對！</p>
+                            ) : (
+                                <ul className="space-y-2">
+                                    {weakList.map(w => (
+                                        <li key={w.id} className="flex justify-between text-sm">
+                                            <span className="font-bold text-red-500">{w.word}</span>
+                                            <span className="text-gray-600">{w.meaning}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                        
+                        {weakList.length > 0 && (
+                            <button onClick={copyToClipboard} className="w-full bg-[#00C300] text-white py-2 rounded mb-6 font-bold hover:bg-[#00a300]">
+                                <i className="fab fa-line"></i> 複製清單 (傳送到 Line)
+                            </button>
+                        )}
+
+                        <div className="border-2 border-dashed border-gray-300 rounded p-4 text-center">
+                            <p className="text-gray-500 text-sm mb-2">請截圖此畫面回傳給老師</p>
+                            <div className="text-4xl font-bold text-indigo-600">PASS</div>
+                            <div className="text-lg font-bold text-gray-800 mt-2">{studentInfo.class || "未輸入姓名"}</div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Main App Component ---
+        const App = () => {
+            const [mode, setMode] = useState('home'); // home, learning, game1, game2, game3, summary
+            const [wrongWords, setWrongWords] = useState(new Set());
+
+            const addToWrong = (wordObj) => {
+                setWrongWords(prev => new Set(prev).add(wordObj));
+            };
+
+            return (
+                <div>
+                    {mode === 'home' && (
+                        <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-blue-400 to-indigo-600 text-white p-4">
+                            <div className="bg-white/20 backdrop-blur-md p-8 rounded-2xl text-center shadow-2xl max-w-md w-full">
+                                <h1 className="text-4xl font-bold mb-2">Mazu Mania</h1>
+                                <p className="text-xl mb-8 opacity-90">L9 單字特訓班</p>
+                                <div className="space-y-4">
+                                    <button onClick={() => setMode('learning')} className="w-full bg-white text-indigo-600 font-bold py-3 rounded-full hover:bg-gray-100 transition shadow-lg transform hover:scale-105">
+                                        開始學習 (24單字)
+                                    </button>
+                                     <button onClick={() => setMode('game1')} className="w-full bg-indigo-800 text-white font-bold py-3 rounded-full hover:bg-indigo-900 transition shadow-lg border border-indigo-400">
+                                        直接挑戰遊戲 (Game Only)
+                                    </button>
+                                    <p className="text-sm opacity-70 mt-4">完成學習後將解鎖挑戰遊戲</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    {mode === 'learning' && <LearningView setMode={setMode} />}
+                    {mode === 'intro_games' && (
+                         <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-r from-green-400 to-blue-500 text-white p-4">
+                             <h1 className="text-4xl font-bold mb-6">學習結束！</h1>
+                             <p className="text-xl mb-8">準備好接受測驗了嗎？共有三道關卡。</p>
+                             <button onClick={() => setMode('game1')} className="bg-white text-green-600 font-bold px-8 py-3 rounded-full text-xl shadow-lg hover:scale-110 transition">
+                                 進入第一關：極速配對
+                             </button>
+                         </div>
+                    )}
+                    {mode === 'game1' && <Game1View setMode={setMode} />}
+                    {mode === 'game2' && <Game2View setMode={setMode} addToWrong={addToWrong} />}
+                    {mode === 'game3' && <Game3View setMode={setMode} addToWrong={addToWrong} />}
+                    {mode === 'summary' && <SummaryView wrongWords={wrongWords} />}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
